@@ -1,0 +1,221 @@
+{
+  "name": "n8n GS Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4421873a-6a1f-48e8-90af-2e1b550c95a8",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Q3HDBjilN91O5YlISDssl24o8qTkqt8fvQJ-WKxdoEQ",
+          "mode": "list",
+          "cachedResultName": "Course Status",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Q3HDBjilN91O5YlISDssl24o8qTkqt8fvQJ-WKxdoEQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Q3HDBjilN91O5YlISDssl24o8qTkqt8fvQJ-WKxdoEQ/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "eaf06fcd-9d06-4080-86d7-466c10653ef6",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TvTjxKEJnE5eLM9s",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "raja.graphicdesigner@gmail.com",
+        "subject": "={{ $json.Subject }}",
+        "message": "={{ $json.Message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "67b985be-2a28-4f54-b6d3-e3effdac4582",
+      "name": "Send a message",
+      "webhookId": "372fc8bb-eff3-488e-811e-9bf8c142ed71",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "33MK8sNcmmNtcoyu",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "15886896-59f1-41d8-aa82-3628ebcfc613",
+              "name": "Subject",
+              "value": "Course Status",
+              "type": "string"
+            },
+            {
+              "id": "151d71d5-1463-426f-acdf-978f48d5e4c4",
+              "name": "=Message",
+              "value": "=<p>Hi,</p>\n\n<p>Here is the latest course information.</p>\n\n<ul>\n  <li><strong>Name:</strong> {{$json.Name}}</li>\n  <li><strong>Course:</strong> {{$json.Course}}</li>\n  <li><strong>Status:</strong> {{$json.Status}}</li>\n</ul>\n\n<p>Regards,<br>\nAutomation Bot</p>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        816,
+        -112
+      ],
+      "id": "b2afafbb-161f-45db-abe6-d1e5cb42e65a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5d79a6f8-8a08-491b-9ca7-9fe4583ca375",
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": "=",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "57480eb9-d424-4ca5-8215-914487a7170f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build table rows or bullet points for each student\nlet studentRows = items.map(item => {\n  // Extract values, matching your previous node's property names\n  const name = item.json.Name || extractValue(item.json.Message, 'Name:') || 'N/A';\n  const course = item.json.Course || extractValue(item.json.Message, 'Course:') || 'N/A';\n  const status = item.json.Status || extractValue(item.json.Message, 'Status:') || 'N/A';\n\n  return `\n    <tr>\n      <td style=\"padding: 8px; border: 1px solid #ddd;\">${name}</td>\n      <td style=\"padding: 8px; border: 1px solid #ddd;\">${course}</td>\n      <td style=\"padding: 8px; border: 1px solid #ddd;\">${status}</td>\n    </tr>`;\n}).join('');\n\n// Helper function in case properties are embedded inside HTML\nfunction extractValue(html, label) {\n  if (!html) return '';\n  const match = html.match(new RegExp(`${label}<\\\\/strong>\\\\s*([^<]+)`));\n  return match ? match[1].trim() : '';\n}\n\n// Single HTML Email Body\nconst combinedHtmlMessage = `\n<p>Hi,</p>\n<p>Here is the latest course completion status for all students:</p>\n\n<table style=\"width: 100%; border-collapse: collapse; margin: 15px 0;\">\n  <thead>\n    <tr style=\"background-color: #f2f2f2; text-align: left;\">\n      <th style=\"padding: 8px; border: 1px solid #ddd;\">Name</th>\n      <th style=\"padding: 8px; border: 1px solid #ddd;\">Course</th>\n      <th style=\"padding: 8px; border: 1px solid #ddd;\">Status</th>\n    </tr>\n  </thead>\n  <tbody>\n    ${studentRows}\n  </tbody>\n</table>\n\n<p>Regards,<br>Automation Bot</p>\n`;\n\n// Return as a SINGLE item so n8n sends only ONE email\nreturn [{\n  json: {\n    Subject: \"Students Course Completion Status Report\",\n    Message: combinedHtmlMessage\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        -240
+      ],
+      "id": "110b7316-0485-413c-87d0-76448d1714b0",
+      "name": "Code in JavaScript",
+      "disabled": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "68144745-738e-4799-a630-c99344dca7b4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "109f8b2f952ad17ecbcafcb1f6406fab2a74ac2aeaa57e5a3b2f7486e2c86918"
+  },
+  "nodeGroups": [],
+  "id": "2PfxEg4EZJxRrlhK",
+  "tags": []
+}
